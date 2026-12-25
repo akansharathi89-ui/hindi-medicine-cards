@@ -18,6 +18,12 @@
   .card { margin: 24px 0 0; padding: 26px 16px; border: 4px solid #000; border-radius: 16px; text-align: center; }
   .name { margin: 0 0 14px; font-size: 38px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
   .purpose { margin: 0; font-size: 52px; line-height: 1.4; font-weight: 600; overflow-wrap: break-word; }
+  .number { display: inline-block; margin: 0 0 14px; padding: 4px 20px; border-radius: 12px; background: #000; color: #fff; font-size: 34px; line-height: 1.4; font-weight: 700; }
+  .dose { margin: 22px 0 0; padding: 20px 0 0; border-top: 4px solid #000; }
+  .label { margin: 0; font-size: 28px; line-height: 1.4; }
+  .marking { margin: 4px 0 18px; font-size: 38px; line-height: 1.4; font-weight: 700; overflow-wrap: anywhere; }
+  .take { margin: 0 0 8px; font-size: 48px; line-height: 1.35; font-weight: 700; overflow-wrap: break-word; }
+  .ask { margin: 18px 0 0; font-size: 36px; line-height: 1.45; font-weight: 700; color: #c00000; }
   .check { margin: 14px 0 0; font-size: 42px; font-weight: 700; color: #c00000; }
 </style>
 </head>
@@ -80,15 +86,29 @@ function addLine(card, tag, className, text) {
   card.append(line);
 }
 
+// The doctor's own marking first, then the same thing in Hindi, then what to ask.
+function showDose(card, dose) {
+  const box = document.createElement('div');
+  box.className = 'dose';
+  addLine(box, 'p', 'label', 'डॉक्टर ने पर्चे में लिखा है:');
+  addLine(box, 'p', 'marking', dose.marking || 'कुछ नहीं लिखा');
+  for (const line of dose.lines) addLine(box, 'p', 'take', line);
+  if (dose.ask.length) addLine(box, 'p', 'ask', `❓ ${dose.ask.join(', ')}: यह साफ़ नहीं है। डॉक्टर या दवाई वाले से पूछें।`);
+  if (dose.extra) addLine(box, 'p', 'ask', '❓ पर्चे में कुछ और भी लिखा है। डॉक्टर या दवाई वाले से पूछें।');
+  card.append(box);
+}
+
 function showCards(medicines) {
-  for (const m of medicines) {
+  medicines.forEach((m, i) => {
     const card = document.createElement('article');
     card.className = 'card';
+    addLine(card, 'p', 'number', `दवाई नंबर ${i + 1}`);
     addLine(card, 'h2', 'name', m.name);
     addLine(card, 'p', 'purpose', m.purpose);
-    if (m.check) addLine(card, 'p', 'check', '❓ पूछें');
+    if (m.check) addLine(card, 'p', 'check', `❓ पूछें: पर्चे में ${i + 1} नंबर की दवाई`);
+    if (m.dose) showDose(card, m.dose);
     $('cards').append(card);
-  }
+  });
 }
 
 async function readPhoto(jpeg) {

@@ -1,14 +1,16 @@
 # Medicine cards in Hindi
 
-A simple phone page for elderly, Hindi-speaking parents. Upload a photo of a prescription and see one big card per medicine, saying in plain Hindi what it is for.
+A simple phone page for elderly, Hindi-speaking parents. Upload a photo of a prescription and see one big card per medicine, saying in plain Hindi what it is for and how the doctor wrote to take it.
 
 - One button and very large text.
+- Cards are numbered in the same order as the slip, so an unclear one can be asked about by number.
 - The medicine name stays in English, so it matches the strip at home.
-- If anything is unclear, the card says "दवाई वाले से पूछें" (ask the pharmacist).
+- The doctor's own marking, such as 1-0-1 or BD, is shown above the Hindi so the two can be compared. The app never fills in a usual dose. A missing or unclear part says to ask the doctor or chemist.
+- If the medicine itself is unclear, the card says "दवाई वाले से पूछें" (ask the pharmacist).
 
 ## This is not medical advice
 
-The cards are made by an AI (Claude) and **can be wrong**. The app does not diagnose, and it does not say how much medicine to take or when. Always follow your doctor's prescription, check the cards with a doctor or pharmacist, and never start, stop or change a medicine because of a card.
+The cards are made by an AI (Claude) and **can be wrong**. The app does not diagnose. It only copies the dose it reads on the slip, and it can misread it. Always follow your doctor's prescription, check the cards with a doctor or pharmacist, and never start, stop or change a medicine because of a card.
 
 ## Privacy
 
