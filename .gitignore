@@ -1,0 +1,18 @@
+# Everything is ignored unless it is listed here, so a photo, card, key or
+# note dropped into this folder cannot be added by accident.
+/*
+!/.gitignore
+!/.gitattributes
+!/.githooks/
+!/.github/
+!/README.md
+!/api/
+!/package.json
+!/package-lock.json
+!/public/
+!/sample/
+!/scripts/
+!/vercel.json
+.env*
+.vercel
+node_modules

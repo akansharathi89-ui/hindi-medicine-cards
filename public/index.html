@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>दवाई किस लिए है</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px 16px 40px; background: #fff; color: #000; font-family: "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", sans-serif; }
+  main { max-width: 640px; margin: 0 auto; }
+  .upload { display: flex; align-items: center; justify-content: center; min-height: 190px; padding: 24px; border-radius: 20px; background: #000; color: #fff; font-size: 42px; line-height: 1.35; font-weight: 700; text-align: center; cursor: pointer; }
+  .upload:focus-within { outline: 5px solid #000; outline-offset: 5px; }
+  .upload.busy { background: #fff; color: #000; border: 4px dashed #000; cursor: default; }
+  input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  #message { margin: 24px 0 0; font-size: 34px; line-height: 1.4; font-weight: 600; text-align: center; }
+  #message:empty { display: none; }
+  .card { margin: 24px 0 0; padding: 26px 16px; border: 4px solid #000; border-radius: 16px; text-align: center; }
+  .name { margin: 0 0 14px; font-size: 38px; line-height: 1.3; font-weight: 700; overflow-wrap: anywhere; }
+  .purpose { margin: 0; font-size: 52px; line-height: 1.4; font-weight: 600; overflow-wrap: break-word; }
+  .check { margin: 14px 0 0; font-size: 42px; font-weight: 700; color: #c00000; }
+</style>
+</head>
+<body>
+<main>
+  <label class="upload" id="upload">
+    <span id="label">पर्चे की फोटो डालें</span>
+    <input type="file" id="photo" accept="image/*">
+  </label>
+  <p id="message" role="status"></p>
+  <div id="cards"></div>
+</main>
+<script>
+// The family code is the part of the link after #. It stays on this phone, so the
+// home-screen icon keeps working. It is not the Claude key.
+let code = decodeURIComponent(location.hash.slice(1));
+try {
+  if (code) localStorage.setItem('code', code);
+  else code = localStorage.getItem('code') || '';
+} catch {}
+const $ = (id) => document.getElementById(id);
+const say = {
+  button: 'पर्चे की फोटो डालें',
+  busy: 'पर्चा पढ़ रहे हैं… थोड़ा रुकें',
+  none: 'पर्चा पढ़ा नहीं गया। साफ़ फोटो फिर से डालें।',
+  badPhoto: 'यह फोटो खुल नहीं रही। दूसरी फोटो डालें।',
+  paused: 'अभी कार्ड नहीं बन पा रहे। घर में किसी को बताएँ।',
+  offline: 'इंटरनेट नहीं चल रहा। थोड़ी देर में फिर से फोटो डालें।',
+  code: 'यह लिंक पूरा नहीं है। जिसने लिंक भेजा है, उनसे नया लिंक माँगें।',
+};
+
+function setBusy(busy) {
+  $('upload').classList.toggle('busy', busy);
+  $('label').textContent = busy ? say.busy : say.button;
+  $('photo').disabled = busy;
+}
+
+// Turns any phone photo into a clear JPEG that is quick to send.
+async function toJpeg(picked) {
+  const url = URL.createObjectURL(picked);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 2400 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.naturalWidth * scale);
+    canvas.height = Math.round(img.naturalHeight * scale);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.92));
+    if (!blob) throw new Error('no picture');
+    return blob;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+function addLine(card, tag, className, text) {
+  const line = document.createElement(tag);
+  line.className = className;
+  line.textContent = text;
+  card.append(line);
+}
+
+function showCards(medicines) {
+  for (const m of medicines) {
+    const card = document.createElement('article');
+    card.className = 'card';
+    addLine(card, 'h2', 'name', m.name);
+    addLine(card, 'p', 'purpose', m.purpose);
+    if (m.check) addLine(card, 'p', 'check', '❓ पूछें');
+    $('cards').append(card);
+  }
+}
+
+async function readPhoto(jpeg) {
+  const reply = await fetch('/api/read', {
+    method: 'POST',
+    headers: { 'Content-Type': 'image/jpeg', 'x-family-code': encodeURIComponent(code) },
+    body: jpeg,
+    signal: AbortSignal.timeout(120000),
+  });
+  return reply.json().catch(() => ({ status: 'paused' }));
+}
+
+$('photo').addEventListener('change', async (event) => {
+  const picked = event.target.files[0];
+  event.target.value = '';
+  if (!picked) return;
+  $('cards').textContent = '';
+  $('message').textContent = '';
+  setBusy(true);
+  let result;
+  try {
+    const jpeg = await toJpeg(picked).catch(() => null);
+    result = jpeg ? await readPhoto(jpeg) : { status: 'badPhoto' };
+  } catch { result = { status: 'offline' }; }
+  setBusy(false);
+  if (result.status === 'ok') showCards(result.medicines);
+  else $('message').textContent = say[result.status] || say.offline;
+});
+</script>
+</body>
+</html>
